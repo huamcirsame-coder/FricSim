@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio Virtual de Fricción</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async 
+        src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+    </script>
+</head>
+
+<body>
+    <header>
+        <div class="titulo-principal">
+            <h1>LABORATORIO VIRTUAL DE FRICCIÓN</h1>
+            <h2>Determinación del coeficiente de fricción estática mediante el ángulo crítico de deslizamiento en planos inclinados</h2>
+        </div>
+
+        <div class="header-icons" aria-label="Herramientas del laboratorio">
+            <i class="fas fa-user" id="btnUsuario" title="Acceso de usuario"></i>
+            <i class="fas fa-info-circle" id="btnInfo" title="Guía teórica"></i>
+            <i class="fas fa-trophy" id="btnCopa" title="Modo desafío"></i>
+            <i class="fas fa-cog" id="btnConfig" title="Configuración"></i>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <aside class="left-panel">
+            <div class="card objetivo-card">
+                <label for="modoObjetivo">🎯 Objetivo del experimento</label>
+
+                <select id="modoObjetivo">
+                    <option value="hallarMu" selected>🔍 Hallar μs con θc</option>
+                    <option value="libre">🚀 Simulación libre</option>
+                </select>
+
+                <p class="nota-card">
+                    En modo laboratorio, busca el inicio del deslizamiento y calcula \(\mu_s = \tan(\theta_c)\).
+                </p>
+            </div>
+
+            <div class="card">
+                <h3>Objeto</h3>
+                <select id="objeto">
+                    <option value="caja" selected>📦 Caja (50 kg)</option>
+                    <option value="persona">👤 Persona (70 kg)</option>
+                    <option value="barril">🛢️ Barril (80 kg)</option>
+                    <option value="bicicleta">🚲 Bicicleta (15 kg)</option>
+                    <option value="auto">🚗 Auto (1200 kg)</option>
+                    <option value="incognita">❓ Masa incógnita</option>
+                </select>
+            </div>
+
+            <div class="card" id="cardMasa">
+                <h3>Masa (kg)</h3>
+                <input type="number" id="masa" value="50" min="0.1" max="2000" step="0.1">
+                <input type="range" id="masaRange" min="1" max="2000" value="50" step="1">
+            </div>
+
+            <div class="card">
+                <h3>μs estático teórico</h3>
+                <input type="number" id="mu" value="0.45" min="0.01" max="2" step="0.01">
+                <input type="range" id="muRange" min="0.01" max="2" value="0.45" step="0.01">
+            </div>
+
+            <div class="card">
+                <h3>μk cinético</h3>
+                <input type="number" id="muK" value="0.35" min="0" max="2" step="0.01">
+                <input type="range" id="muKRange" min="0" max="2" value="0.35" step="0.01">
+                <p class="nota-card">Se usa solo cuando el objeto ya desliza.</p>
+            </div>
+
+            <div class="botones">
+                <button id="iniciar"><i class="fas fa-play"></i> Iniciar deslizamiento</button>
+                <button id="pausar"><i class="fas fa-pause"></i> Pausar</button>
+                <button id="btnRegistrarMedicion"><i class="fas fa-clipboard-list"></i> Registrar medición</button>
+                <button id="reiniciarDeslizamiento"><i class="fas fa-rotate-left"></i> Reiniciar deslizamiento</button>
+                <button id="reiniciar"><i class="fas fa-broom"></i> Reiniciar todo</button>
+            </div>
+        </aside>
+
+        <section class="simulation-area" aria-label="Área de simulación">
+            <div class="clima">
+                <button id="btnSol" class="active">☀️ Soleado</button>
+                <button id="btnLluvia">🌧️ Lluvia</button>
+                <button id="btnNieve">❄️ Nieve</button>
+            </div>
+
+            <div class="escenario">
+                <img id="cientifico" src="assets/cientifico.png" alt="Científico guía">
+
+                <div id="chipSuperficieEscena" class="chip-superficie">
+                    Superficie: Asfalto seco
+                </div>
+
+                <div class="etiqueta-experimento" id="etiquetaExperimento">
+                    Mueve la inclinación hasta observar el inicio del deslizamiento.
+                </div>
+
+                <div id="contenedorPlano">
+                    <div id="plano">
+                        <div id="objetoContenedor">
+                            <img id="objetoVisual" src="assets/caja.png" alt="Objeto sobre el plano">
+                            <div id="objetoIncognitaBadge" class="objeto-incognita-badge">?</div>
+
+                            <div class="sistema-fuerzas">
+                                <div class="vector v-normal" id="vNormal">
+                                    <span class="label">N</span>
+                                </div>
+
+                                <div class="vector v-friccion" id="vFriccion">
+                                    <span class="label">Ff</span>
+                                </div>
+
+                                <div class="vector v-paralela" id="vParalela">
+                                    <span class="label">Fp</span>
+                                </div>
+
+                                <div class="vector v-peso" id="vPeso">
+                                    <span class="label">W</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="transportador">
+                    <div class="dial">
+                        <div id="aguja"></div>
+                    </div>
+
+                    <div class="angulo-digital">
+                        <span>ÁNGULO</span>
+                        <div id="anguloDisplay">θ oculto</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <aside class="right-panel">
+            <div class="card">
+                <h3>Gravedad</h3>
+                <select id="planeta">
+                    <option value="9.81" selected>🌍 Tierra (9.81 m/s²)</option>
+                    <option value="1.62">🌙 Luna (1.62 m/s²)</option>
+                    <option value="3.71">🔴 Marte (3.71 m/s²)</option>
+                    <option value="24.79">🪐 Júpiter (24.79 m/s²)</option>
+                </select>
+            </div>
+
+            <div class="card">
+                <h3>Superficie</h3>
+                <select id="superficie">
+                    <option value="asfalto" data-mus="0.45" data-muk="0.35" selected>Asfalto seco</option>
+                    <option value="cesped" data-mus="0.60" data-muk="0.45">Césped</option>
+                    <option value="arena" data-mus="0.70" data-muk="0.55">Arena</option>
+                    <option value="hielo" data-mus="0.10" data-muk="0.05">Hielo</option>
+                    <option value="madera" data-mus="0.50" data-muk="0.40">Madera</option>
+                </select>
+            </div>
+
+            <div class="card card-angulo">
+                <h3>Control de inclinación</h3>
+
+                <input type="hidden" id="angulo" value="0">
+                <input type="range" id="anguloRange" value="0" min="0" max="90" step="0.1">
+
+                <p class="nota-card centro">
+                    Mueve la barra hasta observar el inicio del deslizamiento.
+                </p>
+            </div>
+
+            <div class="card estado">
+                <h3>Estado</h3>
+
+                <div class="estado-contenedor">
+                    <span id="indicadorColor" class="estable"></span>
+                    <p id="estadoTexto">ESTABLE</p>
+                </div>
+
+                <p id="estadoDetalle" class="nota-card centro">El objeto permanece en reposo.</p>
+            </div>
+
+            <div class="card riesgo">
+                <h3>Riesgo de deslizamiento</h3>
+
+                <div class="contenedor-barra-riesgo">
+                    <div class="labels-riesgo">
+                        <span>Bajo</span>
+                        <span>Medio</span>
+                        <span>Alto</span>
+                    </div>
+
+                    <div class="barra-riesgo"></div>
+                    <div id="nivelRiesgo" class="puntero-riesgo"></div>
+                </div>
+
+                <p id="riesgoTexto" class="nota-card centro">0%</p>
+            </div>
+        </aside>
+    </main>
+
+    <footer class="seccion-inferior">
+        <section class="datos">
+            <div class="dato block-w">
+                <span>Peso W</span>
+                <p id="peso">Por calcular</p>
+            </div>
+
+            <div class="dato block-n">
+                <span>Normal N</span>
+                <p id="normal">Por calcular</p>
+            </div>
+
+            <div class="dato block-fp">
+                <span>Fuerza paralela Fp</span>
+                <p id="paralela">Por calcular</p>
+            </div>
+
+            <div class="dato block-ff">
+                <span>Fricción máx. Ff</span>
+                <p id="friccion">Por calcular</p>
+            </div>
+
+            <div class="dato block-cr">
+                <span>Ángulo crítico θc</span>
+                <p id="anguloCritico">No revelado</p>
+            </div>
+
+            <div class="dato block-mu">
+                <span>μ experimental</span>
+                <p id="muExperimental">Sin registrar</p>
+            </div>
+
+            <div class="dato block-a">
+                <span>Aceleración</span>
+                <p id="aceleracion">0.00 m/s²</p>
+            </div>
+
+            <div class="dato block-v">
+                <span>Velocidad</span>
+                <p id="velocidadTxt">0.00 m/s</p>
+            </div>
+
+            <div class="dato block-tiempo">
+                <span>Tiempo de deslizamiento</span>
+                <p id="cronometro">0.00 s</p>
+            </div>
+        </section>
+
+        <section class="dashboard-split">
+            <div class="grafica-panel">
+                <h3><i class="fas fa-chart-line"></i> Comparación: Fp y Ff máx. vs inclinación</h3>
+
+                <div class="wrapper-canvas">
+                    <canvas id="grafico"></canvas>
+                </div>
+
+                <p class="ayuda-panel">
+                    La gráfica se libera al iniciar la simulación. El objetivo es hallar el ángulo crítico mediante observación.
+                </p>
+            </div>
+
+            <div class="ecuaciones-panel">
+                <h3><i class="fas fa-calculator"></i> Cálculo con ecuaciones</h3>
+
+                <div class="ecuacion-box borde-fp">
+                    <span>Fuerza paralela</span>
+                    <div>\[F_p = m \cdot g \cdot \sin(\theta)\]</div>
+                    <p id="ecuacionFpValores">Ejecuta la simulación para ver el cálculo.</p>
+                </div>
+
+                <div class="ecuacion-box borde-ff">
+                    <span>Fricción estática máxima</span>
+                    <div>\[F_{f\,max} = \mu_s \cdot N = \mu_s \cdot m \cdot g \cdot \cos(\theta)\]</div>
+                    <p id="ecuacionFfValores">Ejecuta la simulación para ver el cálculo.</p>
+                </div>
+
+                <div class="ecuacion-box borde-cr">
+                    <span>Ángulo crítico y coeficiente experimental</span>
+                    <div>\[\theta_c = \arctan(\mu_s) \qquad \mu_s = \tan(\theta_c)\]</div>
+                    <p id="ecuacionAcValores">Registra el inicio del deslizamiento para hallar θc y μs.</p>
+                </div>
+
+                <div class="ecuacion-box borde-a">
+                    <span>Movimiento cuando desliza</span>
+                    <div>\[a = g\left(\sin(\theta)-\mu_k\cos(\theta)\right)\]</div>
+                    <p id="ecuacionAValores">Se calculará solo cuando el objeto deslice.</p>
+                </div>
+            </div>
+
+            <div class="guia-panel">
+                <h3><i class="fas fa-table"></i> Tabla de registro experimental</h3>
+
+                <div class="wrapper-tabla-dinamica">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>θc (°)</th>
+                                <th>Fp (N)</th>
+                                <th>Ff máx. (N)</th>
+                                <th>μ = tan θc</th>
+                                <th>Estado</th>
+                                <th>Error %</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tablaComparativa">
+                            <tr>
+                                <td colspan="6" class="tabla-vacia">
+                                    Registra mediciones para comparar teoría y experimento.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="resumen-experimental">
+                    <p><strong>θc medido:</strong> <span id="thetaMedido">Sin registrar</span></p>
+                    <p><strong>μs medido:</strong> <span id="muMedido">Sin registrar</span></p>
+                    <p><strong>Error experimental:</strong> <span id="errorMedido">Sin registrar</span></p>
+                </div>
+
+                <div class="grupo-botones-exportar">
+                    <button id="btnDescargarCSV">
+                        <i class="fas fa-file-csv"></i> Exportar CSV
+                    </button>
+
+                    <button id="btnDescargarPNG">
+                        <i class="fas fa-file-image"></i> Descargar gráfico
+                    </button>
+
+                    <button id="btnLimpiarTabla">
+                        <i class="fas fa-trash"></i> Limpiar tabla
+                    </button>
+                </div>
+            </div>
+        </section>
+    </footer>
+
+    <div id="modalCopa" class="modal-desafio">
+        <div class="modal-contenido">
+            <span id="cerrarCopa" class="cerrar-btn">&times;</span>
+
+            <h2>🏆 Modo desafío: retos de fricción</h2>
+            <p class="subtitulo-desafio">Calcula el dato pedido usando las ecuaciones del laboratorio.</p>
+
+            <div class="tarjeta-puntuacion">
+                <span>Puntuación actual: <strong id="puntosActuales">0</strong> pts</span>
+            </div>
+
+            <div class="caja-reto">
+                <h3>🎯 Reto actual</h3>
+                <p id="textoReto">Cargando desafío...</p>
+            </div>
+
+            <div class="zona-respuesta">
+                <label for="respuestaUsuario">Introduce tu respuesta:</label>
+
+                <div class="input-grupo-reto">
+                    <input type="number" id="respuestaUsuario" placeholder="Ej: 24.23" step="0.01">
+                    <span id="unidadReto">°</span>
+                </div>
+
+                <button id="btnVerificarReto">Verificar respuesta</button>
+            </div>
+
+            <p id="feedbackReto" class="feedback-oculto"></p>
+
+            <h3 class="historial-titulo">
+                <i class="fas fa-history"></i> Historial de desafíos
+            </h3>
+
+            <div id="historialRetos" class="contenedor-historial">
+                <p class="historial-vacio">Aún no has realizado desafíos en esta sesión.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalConfig" class="modal-desafio">
+        <div class="modal-contenido modal-config">
+            <span id="cerrarConfig" class="cerrar-btn">&times;</span>
+
+            <h2>Ajustes del laboratorio</h2>
+            <p class="subtitulo-desafio">Personaliza la experiencia de uso.</p>
+
+            <div class="caja-reto">
+                <label class="config-label">🌐 Idioma / Language</label>
+
+                <select id="selectorIdioma" class="select-modal">
+                    <option value="es">Español</option>
+                    <option value="en">English</option>
+                </select>
+
+                <label class="config-check">
+                    <input type="checkbox" id="chkEfectos" checked> Activar sonidos globales
+                </label>
+            </div>
+
+            <button id="btnAplicarConfig" class="btn-modal-principal">Guardar y aplicar</button>
+        </div>
+    </div>
+
+    <div id="modalLogin" class="modal-desafio modal-visible">
+        <div class="modal-contenido modal-login">
+            <h2 id="lblLoginTitulo">Acceso al laboratorio</h2>
+            <p class="subtitulo-desafio" id="lblLoginSub">Identifícate para personalizar tus reportes.</p>
+
+            <div class="caja-reto">
+                <label id="lblLoginCorreo" class="config-label">Nombre del estudiante</label>
+                <input type="text" id="txtCorreo" class="input-modal" placeholder="Ingresa tu nombre">
+
+                <label id="lblLoginPass" class="config-label">Carrera</label>
+                <select id="txtPassword" class="select-modal">
+                    <option value="ING">Ingeniería Civil / Industrial / Sistemas (ING)</option>
+                    <option value="ARQ">Arquitectura (ARQ)</option>
+                    <option value="LIC">Licenciatura en Ciencias / Educación (LIC)</option>
+                    <option value="TEC">Tecnología / Técnico Superior (TEC)</option>
+                    <option value="MED">Medicina / Ciencias de la Salud (MED)</option>
+                </select>
+            </div>
+
+            <button id="btnIniciarSesion" class="btn-modal-principal">
+                Ingresar al simulador
+            </button>
+        </div>
+    </div>
+
+    <div id="modalInfo" class="modal-desafio">
+        <div class="modal-contenido modal-info">
+            <div class="modal-header-linea">
+                <h2><i class="fas fa-info-circle"></i> Guía teórica y uso</h2>
+                <span class="cerrar-btn cerrar-info" id="cerrarInfo">&times;</span>
+            </div>
+
+            <div class="info-grid">
+                <div class="info-bloque">
+                    <h3>1. Propósito</h3>
+                    <p>Determinar \(\mu_s\) a partir del ángulo crítico donde el objeto empieza a deslizar.</p>
+                </div>
+
+                <div class="info-bloque">
+                    <h3>2. Procedimiento</h3>
+                    <p>Mueve lentamente la inclinación, observa el estado del objeto y registra cuando esté crítico o deslizando.</p>
+                </div>
+
+                <div class="info-bloque">
+                    <h3>3. Cálculo clave</h3>
+                    <p>En el límite crítico se cumple \(F_p = F_{fmax}\), por eso \(\mu_s = \tan(\theta_c)\).</p>
+                </div>
+
+                <div class="info-bloque">
+                    <h3>4. Análisis</h3>
+                    <p>Compara el valor teórico de la superficie con el valor experimental medido y revisa el error porcentual.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
